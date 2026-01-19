@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %} - Абонементы{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-file-contract"></i> Управление абонементами</h1>
+    <a href="{{ url_for('add_subscription') }}" class="btn btn-success">
+        <i class="fas fa-plus-circle"></i> Оформить абонемент
+    </a>
+</div>
+
+<!-- Поиск -->
+<div class="search-box">
+    <form method="GET" action="{{ url_for('subscriptions') }}" style="display: flex; width: 100%; gap: 10px;">
+        <input type="text" name="search" placeholder="Поиск по клиенту, тренеру или условиям..." 
+               value="{{ search_query }}" style="flex: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 4px;">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search"></i> Найти
+        </button>
+        {% if search_query %}
+        <a href="{{ url_for('subscriptions') }}" class="btn btn-warning">
+            <i class="fas fa-times"></i> Сброс
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Фильтры -->
+<div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+    <a href="{{ url_for('subscriptions') }}" 
+       class="btn {% if not request.args.get('filter') %}btn-primary{% else %}btn-info{% endif %}">
+        <i class="fas fa-layer-group"></i> Все
+    </a>
+    
+    <a href="{{ url_for('subscriptions') }}?filter=active" 
+       class="btn {% if request.args.get('filter') == 'active' %}btn-primary{% else %}btn-info{% endif %}">
+        <i class="fas fa-battery-full"></i> Активные
+    </a>
+    
+    <a href="{{ url_for('subscriptions') }}?filter=expired" 
+       class="btn {% if request.args.get('filter') == 'expired' %}btn-primary{% else %}btn-info{% endif %}">
+        <i class="fas fa-battery-empty"></i> Завершенные
+    </a>
+    
+    <a href="{{ url_for('subscriptions') }}?filter=renewal" 
+       class="btn {% if request.args.get('filter') == 'renewal' %}btn-primary{% else %}btn-info{% endif %}">
+        <i class="fas fa-redo"></i> Продления
+    </a>
+</div>
+
+{% if subscriptions %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Клиент</th>
+                <th>Дата</th>
+                <th>Тренер</th>
+                <th>Тренировок</th>
+                <th>Стоимость</th>
+                <th>Оформил</th>
+                <th>Статус</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sub in subscriptions %}
+            {% set show = not request.args.get('filter') or 
+                         (request.args.get('filter') == 'active' and sub.trainings_left > 0) or
+                         (request.args.get('filter') == 'expired' and sub.trainings_left == 0) or
+                         (request.args.get('filter') == 'renewal' and sub.is_renewal) %}
+            
+            {% if show %}
+            <tr>
+                <td><strong>#{{ sub.id }}</strong></td>
+                <td>
+                    <strong>{{ sub.client_name }}</strong><br>
+                    <small style="color: #666;">{{ sub.client_phone }}</small>
+                </td>
+                <td>{{ sub.date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ sub.trainer_name }}</td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        {% if sub.trainings_left > 5 %}
+                        <i class="fas fa-battery-full" style="color: var(--success-color);"></i>
+                        {% elif sub.trainings_left > 0 %}
+                        <i class="fas fa-battery-half" style="color: var(--warning-color);"></i>
+                        {% else %}
+                        <i class="fas fa-battery-empty" style="color: var(--danger-color);"></i>
+                        {% endif %}
+                        <span>{{ sub.trainings_left }}</span>
+                    </div>
+                </td>
+                <td><strong>{{ "%.2f"|format(sub.price) }} ₽</strong></td>
+                <td>{{ sub.admin_name }}</td>
+                <td>
+                    {% if sub.trainings_left > 0 %}
+                    <span style="background-color: #d4edda; color: #155724; padding: 4px 8px; border-radius: 12px; font-size: 0.85rem;">
+                        <i class="fas fa-check-circle"></i> Активен
+                    </span>
+                    {% else %}
+                    <span style="background-color: #f8d7da; color: #721c24; padding: 4px 8px; border-radius: 12px; font-size: 0.85rem;">
+                        <i class="fas fa-times-circle"></i> Завершен
+                    </span>
+                    {% endif %}
+                    
+                    {% if sub.is_renewal %}
+                    <br>
+                    <span style="background-color: #fff3cd; color: #856404; padding: 4px 8px; border-radius: 12px; font-size: 0.85rem; margin-top: 4px; display: inline-block;">
+                        <i class="fas fa-redo"></i> Продление
+                    </span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('edit_subscription', subscription_id=sub.id) }}" 
+                       class="btn btn-warning" style="padding: 6px 12px; font-size: 0.85rem;">
+                        <i class="fas fa-edit"></i> Изменить
+                    </a>
+                </td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Статистика -->
+<div class="card" style="margin-top: 20px;">
+    <h3 style="margin-bottom: 15px; color: var(--primary-color);">
+        <i class="fas fa-chart-line"></i> Статистика по абонементам
+    </h3>
+    
+    {% set active_subs = 0 %}
+    {% set expired_subs = 0 %}
+    {% set renewal_subs = 0 %}
+    {% set total_price = 0 %}
+    
+    {% for sub in subscriptions %}
+        {% if sub.trainings_left > 0 %}
+            {% set active_subs = active_subs + 1 %}
+        {% else %}
+            {% set expired_subs = expired_subs + 1 %}
+        {% endif %}
+        {% if sub.is_renewal %}
+            {% set renewal_subs = renewal_subs + 1 %}
+        {% endif %}
+        {% set total_price = total_price + sub.price %}
+    {% endfor %}
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--primary-color);">
+                {{ subscriptions|length }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Всего абонементов</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--accent-color);">
+                {{ active_subs }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Активных</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--success-color);">
+                {{ "%.2f"|format(total_price) }} ₽
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Общая сумма</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: #9b59b6;">
+                {{ renewal_subs }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Продлений</div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-file-contract"></i>
+    <h3>Абонементы не найдены</h3>
+    <p>
+        {% if search_query %}
+        По запросу "{{ search_query }}" абонементы не найдены
+        {% else %}
+        В системе пока нет оформленных абонементов
+        {% endif %}
+    </p>
+    <a href="{{ url_for('add_subscription') }}" class="btn btn-success" style="margin-top: 20px;">
+        <i class="fas fa-plus-circle"></i> Оформить первый абонемент
+    </a>
+</div>
+{% endif %}
+{% endblock %}

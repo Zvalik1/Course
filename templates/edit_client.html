@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %} - Редактировать клиента{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-edit"></i> Редактировать данные клиента</h1>
+    <a href="{{ url_for('clients') }}" class="btn btn-primary">
+        <i class="fas fa-arrow-left"></i> Назад к списку
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-user-circle"></i> Клиент: {{ client.name }}</h2>
+    </div>
+    
+    <form method="POST" action="{{ url_for('edit_client', client_id=client.id) }}">
+        <div class="form-group">
+            <label for="full_name">ФИО *</label>
+            <input type="text" id="full_name" name="full_name" required 
+                   class="form-control" value="{{ client.name }}">
+        </div>
+        
+        <div class="form-group">
+            <label for="phone_number">Телефон *</label>
+            <input type="text" id="phone_number" name="phone_number" required 
+                   class="form-control" value="{{ client.phone }}"
+                   pattern="7[0-9]{10}" title="Телефон должен начинаться с 7 и содержать 11 цифр">
+            <small class="form-text text-muted">Формат: 7XXXXXXXXXX (11 цифр)</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="gender">Пол *</label>
+            <select id="gender" name="gender" required class="form-control">
+                <option value="Мужчина" {% if client.gender == 'Мужчина' %}selected{% endif %}>Мужчина</option>
+                <option value="Женщина" {% if client.gender == 'Женщина' %}selected{% endif %}>Женщина</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Паспорт</label>
+            <input type="text" class="form-control" value="{{ client.passport }}" readonly style="background-color: #f8f9fa;">
+            <small class="form-text text-muted">Паспортные данные нельзя изменить</small>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 30px;">
+            <button type="submit" class="btn btn-success" style="flex: 1; padding: 12px;">
+                <i class="fas fa-save"></i> Сохранить изменения
+            </button>
+            <a href="{{ url_for('clients') }}" class="btn btn-secondary" style="padding: 12px;">
+                <i class="fas fa-times"></i> Отмена
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 20px;">
+    <div class="card-header">
+        <h2><i class="fas fa-file-contract"></i> Абонементы клиента</h2>
+    </div>
+    <div style="text-align: center; padding: 20px;">
+        <a href="{{ url_for('client_subscriptions', client_id=client.id) }}" class="btn btn-info">
+            <i class="fas fa-eye"></i> Просмотреть абонементы
+        </a>
+        <a href="{{ url_for('add_subscription') }}" class="btn btn-success" style="margin-left: 10px;">
+            <i class="fas fa-plus"></i> Оформить новый абонемент
+        </a>
+    </div>
+</div>
+{% endblock %}

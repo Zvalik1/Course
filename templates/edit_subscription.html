@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %} - Редактировать абонемент{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-edit"></i> Редактировать абонемент</h1>
+    <a href="{{ url_for('subscriptions') }}" class="btn btn-primary">
+        <i class="fas fa-arrow-left"></i> Назад к списку
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-file-contract"></i> Абонемент #{{ subscription.id }}</h2>
+    </div>
+    
+    <form method="POST" action="{{ url_for('edit_subscription', subscription_id=subscription.id) }}">
+        <div class="form-group">
+            <label>Клиент</label>
+            <input type="text" class="form-control" value="{{ subscription.client_name }}" readonly style="background-color: #f8f9fa;">
+        </div>
+        
+        <div class="form-group">
+            <label>Тренер</label>
+            <input type="text" class="form-control" value="{{ subscription.trainer_name or 'Не указан' }}" readonly style="background-color: #f8f9fa;">
+        </div>
+        
+        <div class="form-group">
+            <label for="price">Стоимость абонемента *</label>
+            <input type="number" id="price" name="price" required 
+                   class="form-control" value="{{ subscription.price }}" step="0.01" min="0">
+            <small class="form-text text-muted">Сумма в рублях</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="number_of_trainings">Осталось тренировок *</label>
+            <input type="number" id="number_of_trainings" name="number_of_trainings" required 
+                   class="form-control" value="{{ subscription.trainings_left }}" min="0">
+        </div>
+        
+        <div class="form-group">
+            <label for="conditions">Условия абонемента</label>
+            <textarea id="conditions" name="conditions" 
+                     class="form-control" rows="3">{{ subscription.conditions or '' }}</textarea>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 30px;">
+            <button type="submit" class="btn btn-success" style="flex: 1; padding: 12px;">
+                <i class="fas fa-save"></i> Сохранить изменения
+            </button>
+            <a href="{{ url_for('subscriptions') }}" class="btn btn-secondary" style="padding: 12px;">
+                <i class="fas fa-times"></i> Отмена
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 20px; background-color: #f8f9fa;">
+    <h3 style="color: var(--primary-color); margin-bottom: 15px;">
+        <i class="fas fa-info-circle"></i> Ограничения редактирования
+    </h3>
+    <ul style="padding-left: 20px; color: #666;">
+        <li>Можно изменить только стоимость, количество тренировок и условия</li>
+        <li>Клиент и тренер не могут быть изменены после оформления</li>
+        <li>Для изменения клиента или тренера оформите новый абонемент</li>
+        <li>При уменьшении количества тренировок сообщите об этом клиенту</li>
+    </ul>
+</div>
+{% endblock %}

@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %} - Главная панель{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-tachometer-alt"></i> Главная панель</h1>
+    <div style="color: #666;">
+        <i class="fas fa-user-tie"></i> {{ staff_name }}
+        <span style="margin: 0 10px">|</span>
+        <i class="fas fa-shield-alt"></i> Сотрудник
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="stats-container">
+    <div class="stat-card">
+        <div class="stat-icon clients">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ total_clients }}</h3>
+            <p>Всего клиентов</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon trainers">
+            <i class="fas fa-chalkboard-teacher"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ total_trainers }}</h3>
+            <p>Тренеров</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon subscriptions">
+            <i class="fas fa-file-contract"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ total_subscriptions }}</h3>
+            <p>Абонементов</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon staff">
+            <i class="fas fa-user-tie"></i>
+        </div>
+        <div class="stat-info">
+            <h3>{{ total_staff }}</h3>
+            <p>Сотрудников</p>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые действия -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-bolt"></i> Быстрые действия</h2>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        <a href="{{ url_for('clients') }}" class="btn btn-primary" style="justify-content: center;">
+            <i class="fas fa-users"></i> Управление клиентами
+        </a>
+        <a href="{{ url_for('add_client') }}" class="btn btn-success" style="justify-content: center;">
+            <i class="fas fa-user-plus"></i> Добавить клиента
+        </a>
+        <a href="{{ url_for('subscriptions') }}" class="btn btn-info" style="justify-content: center;">
+            <i class="fas fa-file-contract"></i> Абонементы
+        </a>
+        <a href="{{ url_for('add_subscription') }}" class="btn btn-warning" style="justify-content: center;">
+            <i class="fas fa-plus-circle"></i> Оформить абонемент
+        </a>
+    </div>
+</div>
+
+<!-- Последние клиенты -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-history"></i> Последние добавленные клиенты</h2>
+        <a href="{{ url_for('clients') }}" class="btn btn-primary">
+            <i class="fas fa-eye"></i> Все клиенты
+        </a>
+    </div>
+    
+    {% if recent_clients %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ФИО</th>
+                    <th>Телефон</th>
+                    <th>Пол</th>
+                    <th>Паспорт</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in recent_clients %}
+                <tr>
+                    <td>{{ client[1] }}</td>
+                    <td>{{ client[2] }}</td>
+                    <td>
+                        {% if client[3] == 'Мужчина' %}
+                        <i class="fas fa-male" style="color: var(--primary-color);"></i>
+                        {% else %}
+                        <i class="fas fa-female" style="color: #e83e8c;"></i>
+                        {% endif %}
+                        {{ client[3] }}
+                    </td>
+                    <td><code>{{ client[4] }}</code></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-users"></i>
+        <h3>Клиенты не найдены</h3>
+        <p>В системе пока нет зарегистрированных клиентов</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Последние абонементы -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-file-invoice"></i> Последние оформленные абонементы</h2>
+        <a href="{{ url_for('subscriptions') }}" class="btn btn-primary">
+            <i class="fas fa-eye"></i> Все абонементы
+        </a>
+    </div>
+    
+    {% if recent_subscriptions %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Клиент</th>
+                    <th>Дата</th>
+                    <th>Тренер</th>
+                    <th>Стоимость</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sub in recent_subscriptions %}
+                <tr>
+                    <td><strong>{{ sub[1] }}</strong></td>
+                    <td>{{ sub[2].strftime('%d.%m.%Y') }}</td>
+                    <td>{{ sub[4] or 'Не указан' }}</td>
+                    <td><strong>{{ "%.2f"|format(sub[3]) }} ₽</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-file-contract"></i>
+        <h3>Абонементы не найдены</h3>
+        <p>В системе пока нет оформленных абонементов</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

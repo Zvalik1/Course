@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %} - Сотрудники{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-user-tie"></i> Список сотрудников</h1>
+    <div style="color: #666;">
+        <i class="fas fa-info-circle"></i> Вы: {{ session.get('staff_name') }}
+    </div>
+</div>
+
+<!-- Поиск -->
+<div class="search-box">
+    <form method="GET" action="{{ url_for('administrators') }}" style="display: flex; width: 100%; gap: 10px;">
+        <input type="text" name="search" placeholder="Поиск по ФИО или телефону..." 
+               value="{{ search_query }}" style="flex: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 4px;">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search"></i> Найти
+        </button>
+        {% if search_query %}
+        <a href="{{ url_for('administrators') }}" class="btn btn-warning">
+            <i class="fas fa-times"></i> Сброс
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+{% if administrators %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Телефон</th>
+                <th>Статус</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for admin in administrators %}
+            <tr {% if admin.is_current %}style="background-color: rgba(52, 152, 219, 0.1);"{% endif %}>
+                <td><strong>#{{ admin.id }}</strong></td>
+                <td>
+                    <strong>{{ admin.name }}</strong>
+                    {% if admin.is_current %}
+                    <span style="margin-left: 8px; background-color: var(--accent-color); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.8rem;">
+                        Вы
+                    </span>
+                    {% endif %}
+                </td>
+                <td>{{ admin.phone }}</td>
+                <td>
+                    {% if admin.is_current %}
+                    <span style="color: var(--success-color);">
+                        <i class="fas fa-user-check"></i> Активный
+                    </span>
+                    {% else %}
+                    <span style="color: #3498db;">
+                        <i class="fas fa-user-tie"></i> Сотрудник
+                    </span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card" style="margin-top: 20px; background-color: #f8f9fa;">
+    <h3 style="color: var(--primary-color); margin-bottom: 15px;">
+        <i class="fas fa-info-circle"></i> Информация
+    </h3>
+    <ul style="padding-left: 20px; color: #666;">
+        <li>Эта страница предназначена только для просмотра списка сотрудников</li>
+        <li>Добавление и редактирование сотрудников доступно только администраторам</li>
+        <li>Выделенным цветом отмечен текущий пользователь</li>
+        <li>Для изменения своих данных обратитесь к администратору</li>
+    </ul>
+</div>
+
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-user-tie"></i>
+    <h3>Сотрудники не найдены</h3>
+    <p>
+        {% if search_query %}
+        По запросу "{{ search_query }}" сотрудники не найдены
+        {% else %}
+        В системе пока нет зарегистрированных сотрудников
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+{% endblock %}

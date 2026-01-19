@@ -1,0 +1,449 @@
+{% extends "base.html" %}
+
+{% block title %} - Управление клиентами{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-users"></i> Управление клиентами</h1>
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <a href="{{ url_for('add_client') }}" class="btn btn-success">
+            <i class="fas fa-user-plus"></i> Добавить клиента
+        </a>
+        <span style="color: #666; font-size: 0.9rem;">
+            <i class="fas fa-info-circle"></i> Права: просмотр, добавление, редактирование
+        </span>
+    </div>
+</div>
+
+<!-- Поиск и фильтры -->
+<div class="card" style="margin-bottom: 20px;">
+    <form method="GET" action="{{ url_for('clients') }}" style="display: flex; gap: 10px; align-items: center;">
+        <div style="flex: 1;">
+            <input type="text" name="search" placeholder="🔍 Поиск по ФИО, телефону или паспорту..." 
+                   value="{{ search_query }}" 
+                   style="width: 100%; padding: 10px 15px; border: 1px solid #ddd; border-radius: 4px; font-size: 1rem;">
+        </div>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search"></i> Найти
+        </button>
+        {% if search_query %}
+        <a href="{{ url_for('clients') }}" class="btn btn-warning">
+            <i class="fas fa-times"></i> Сброс
+        </a>
+        {% endif %}
+    </form>
+    
+    <!-- Быстрые фильтры -->
+    <div style="margin-top: 15px; display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('clients') }}" 
+           class="btn {% if not request.args.get('filter') %}btn-primary{% else %}btn-outline-primary{% endif %}" 
+           style="padding: 8px 15px; font-size: 0.9rem;">
+            <i class="fas fa-users"></i> Все клиенты
+        </a>
+        <a href="{{ url_for('clients') }}?filter=with_subscriptions" 
+           class="btn {% if request.args.get('filter') == 'with_subscriptions' %}btn-primary{% else %}btn-outline-primary{% endif %}" 
+           style="padding: 8px 15px; font-size: 0.9rem;">
+            <i class="fas fa-file-contract"></i> С абонементами
+        </a>
+        <a href="{{ url_for('clients') }}?filter=no_subscriptions" 
+           class="btn {% if request.args.get('filter') == 'no_subscriptions' %}btn-primary{% else %}btn-outline-primary{% endif %}" 
+           style="padding: 8px 15px; font-size: 0.9rem;">
+            <i class="fas fa-user-clock"></i> Без абонементов
+        </a>
+        <a href="{{ url_for('clients') }}?filter=male" 
+           class="btn {% if request.args.get('filter') == 'male' %}btn-primary{% else %}btn-outline-primary{% endif %}" 
+           style="padding: 8px 15px; font-size: 0.9rem;">
+            <i class="fas fa-male"></i> Мужчины
+        </a>
+        <a href="{{ url_for('clients') }}?filter=female" 
+           class="btn {% if request.args.get('filter') == 'female' %}btn-primary{% else %}btn-outline-primary{% endif %}" 
+           style="padding: 8px 15px; font-size: 0.9rem;">
+            <i class="fas fa-female"></i> Женщины
+        </a>
+    </div>
+</div>
+
+{% if clients %}
+<!-- Статистика -->
+<div class="stats-container" style="margin-bottom: 25px;">
+    <div class="stat-card">
+        <div class="stat-icon" style="background-color: var(--primary-color);">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-info">
+            {% set total_clients_count = clients|length %}
+            <h3>{{ total_clients_count }}</h3>
+            <p>Всего клиентов</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon" style="background-color: var(--accent-color);">
+            <i class="fas fa-file-contract"></i>
+        </div>
+        <div class="stat-info">
+            {% set clients_with_subscriptions = 0 %}
+            {% for client in clients %}
+                {% if client.subscriptions_count > 0 %}
+                    {% set clients_with_subscriptions = clients_with_subscriptions + 1 %}
+                {% endif %}
+            {% endfor %}
+            <h3>{{ clients_with_subscriptions }}</h3>
+            <p>С абонементами</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon" style="background-color: var(--success-color);">
+            <i class="fas fa-ruble-sign"></i>
+        </div>
+        <div class="stat-info">
+            {% set total_amount_sum = 0 %}
+            {% for client in clients %}
+                {% set total_amount_sum = total_amount_sum + client.total_amount %}
+            {% endfor %}
+            <h3>{{ "%.0f"|format(total_amount_sum) }}</h3>
+            <p>Общий доход, ₽</p>
+        </div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-icon" style="background-color: #9b59b6;">
+            <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="stat-info">
+            {% set avg_amount = total_amount_sum / total_clients_count if total_clients_count > 0 else 0 %}
+            <h3>{{ "%.0f"|format(avg_amount) }}</h3>
+            <p>Средний чек, ₽</p>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица клиентов -->
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-list"></i> Список клиентов</h2>
+        <div style="color: #666; font-size: 0.9rem;">
+            Показано: {{ clients|length }} из {{ total_clients_count }}
+        </div>
+    </div>
+    
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>ФИО</th>
+                    <th>Контакт</th>
+                    <th>Демография</th>
+                    <th>Активность</th>
+                    <th>Финансы</th>
+                    <th>Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                {% set filter_param = request.args.get('filter') %}
+                {% set show = not filter_param or 
+                             (filter_param == 'with_subscriptions' and client.subscriptions_count > 0) or
+                             (filter_param == 'no_subscriptions' and client.subscriptions_count == 0) or
+                             (filter_param == 'male' and client.gender == 'Мужчина') or
+                             (filter_param == 'female' and client.gender == 'Женщина') %}
+                
+                {% if show %}
+                <tr>
+                    <!-- ID -->
+                    <td>
+                        <strong>#{{ client.id }}</strong>
+                    </td>
+                    
+                    <!-- ФИО -->
+                    <td>
+                        <div style="font-weight: bold; margin-bottom: 5px;">{{ client.name }}</div>
+                        <div style="font-size: 0.85rem; color: #666;">
+                            <i class="fas fa-id-card"></i> {{ client.passport }}
+                        </div>
+                    </td>
+                    
+                    <!-- Контакт -->
+                    <td>
+                        <div style="margin-bottom: 5px;">
+                            <i class="fas fa-phone"></i> {{ client.phone }}
+                        </div>
+                        <div style="font-size: 0.85rem; color: #666;">
+                            {% if client.subscriptions_count > 0 %}
+                            <i class="fas fa-calendar-check"></i> Активен
+                            {% else %}
+                            <i class="fas fa-calendar-times"></i> Не активен
+                            {% endif %}
+                        </div>
+                    </td>
+                    
+                    <!-- Демография -->
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            {% if client.gender == 'Мужчина' %}
+                            <div style="width: 30px; height: 30px; border-radius: 50%; background-color: var(--primary-color); display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-male" style="color: white; font-size: 0.9rem;"></i>
+                            </div>
+                            {% else %}
+                            <div style="width: 30px; height: 30px; border-radius: 50%; background-color: #e83e8c; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-female" style="color: white; font-size: 0.9rem;"></i>
+                            </div>
+                            {% endif %}
+                            <span>{{ client.gender }}</span>
+                        </div>
+                    </td>
+                    
+                    <!-- Активность -->
+                    <td>
+                        <div style="margin-bottom: 5px;">
+                            <span class="badge" style="background-color: {% if client.subscriptions_count > 0 %}var(--primary-color){% else %}#95a5a6{% endif %}; color: white; padding: 4px 8px; border-radius: 12px;">
+                                <i class="fas fa-file-contract"></i> {{ client.subscriptions_count }}
+                            </span>
+                        </div>
+                        <div style="font-size: 0.85rem; color: #666;">
+                            <i class="fas fa-dumbbell"></i> {{ client.total_trainings }} тренировок
+                        </div>
+                    </td>
+                    
+                    <!-- Финансы -->
+                    <td>
+                        <div style="font-weight: bold; color: var(--success-color); margin-bottom: 5px;">
+                            {{ "%.2f"|format(client.total_amount) }} ₽
+                        </div>
+                        <div style="font-size: 0.85rem; color: #666;">
+                            {% if client.subscriptions_count > 0 %}
+                            {{ "%.0f"|format(client.total_amount / client.subscriptions_count) }} ₽/абон.
+                            {% else %}
+                            Нет данных
+                            {% endif %}
+                        </div>
+                    </td>
+                    
+                    <!-- Действия -->
+                    <td>
+                        <div style="display: flex; flex-direction: column; gap: 5px;">
+                            <div style="display: flex; gap: 5px;">
+                                <a href="{{ url_for('edit_client', client_id=client.id) }}" 
+                                   class="btn btn-warning" style="flex: 1; padding: 6px 10px; font-size: 0.8rem; text-align: center;">
+                                    <i class="fas fa-edit"></i> Изменить
+                                </a>
+                            </div>
+                            <div style="display: flex; gap: 5px;">
+                                <a href="{{ url_for('client_subscriptions', client_id=client.id) }}" 
+                                   class="btn btn-info" style="flex: 1; padding: 6px 10px; font-size: 0.8rem; text-align: center;">
+                                    <i class="fas fa-file-contract"></i> Абонементы
+                                </a>
+                            </div>
+                            {% if client.subscriptions_count == 0 %}
+                            <div style="display: flex; gap: 5px;">
+                                <a href="{{ url_for('add_subscription') }}" 
+                                   class="btn btn-success" style="flex: 1; padding: 6px 10px; font-size: 0.8rem; text-align: center;">
+                                    <i class="fas fa-plus"></i> Оформить
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Пагинация (заглушка для будущей реализации) -->
+    <div style="margin-top: 20px; display: flex; justify-content: center; gap: 10px;">
+        <button class="btn btn-outline-primary" disabled>
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <span style="padding: 8px 15px; background-color: #f8f9fa; border-radius: 4px; color: #666;">
+            Страница 1
+        </span>
+        <button class="btn btn-outline-primary" disabled>
+            <i class="fas fa-chevron-right"></i>
+        </button>
+    </div>
+</div>
+
+<!-- Экспорт данных -->
+<div class="card" style="margin-top: 20px; background-color: #f8f9fa;">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h3 style="color: var(--primary-color); margin-bottom: 5px;">
+                <i class="fas fa-download"></i> Экспорт данных
+            </h3>
+            <p style="color: #666; font-size: 0.9rem;">
+                Вы можете экспортировать список клиентов для отчетности
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-outline-primary">
+                <i class="fas fa-file-excel"></i> Excel
+            </button>
+            <button class="btn btn-outline-secondary">
+                <i class="fas fa-file-pdf"></i> PDF
+            </button>
+            <button class="btn btn-outline-info">
+                <i class="fas fa-file-csv"></i> CSV
+            </button>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<!-- Пустое состояние -->
+<div class="empty-state">
+    <div style="width: 100px; height: 100px; border-radius: 50%; background-color: #f8f9fa; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+        <i class="fas fa-users" style="font-size: 3rem; color: #ddd;"></i>
+    </div>
+    <h3>Клиенты не найдены</h3>
+    <p style="color: #666; max-width: 500px; margin: 0 auto 30px;">
+        {% if search_query %}
+        По запросу "{{ search_query }}" клиенты не найдены. Попробуйте изменить поисковый запрос или очистить фильтры.
+        {% elif request.args.get('filter') %}
+        Для выбранного фильтра клиенты не найдены. Попробуйте другой фильтр или посмотрите всех клиентов.
+        {% else %}
+        В системе пока нет зарегистрированных клиентов. Добавьте первого клиента, чтобы начать работу.
+        {% endif %}
+    </p>
+    <div style="display: flex; gap: 15px; justify-content: center;">
+        <a href="{{ url_for('add_client') }}" class="btn btn-success">
+            <i class="fas fa-user-plus"></i> Добавить первого клиента
+        </a>
+        {% if search_query or request.args.get('filter') %}
+        <a href="{{ url_for('clients') }}" class="btn btn-primary">
+            <i class="fas fa-eye"></i> Показать всех клиентов
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Подсказки для сотрудника -->
+<div class="card" style="margin-top: 30px; border-left: 4px solid var(--primary-color);">
+    <h3 style="color: var(--primary-color); margin-bottom: 15px;">
+        <i class="fas fa-lightbulb"></i> Подсказки по работе с клиентами
+    </h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px;">
+        <div style="padding: 15px; background-color: white; border-radius: 6px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background-color: var(--primary-color); display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-plus" style="color: white;"></i>
+                </div>
+                <div style="font-weight: bold;">Добавление клиента</div>
+            </div>
+            <p style="color: #666; font-size: 0.9rem;">
+                При добавлении нового клиента обязательно проверяйте правильность паспортных данных и телефона.
+            </p>
+        </div>
+        
+        <div style="padding: 15px; background-color: white; border-radius: 6px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background-color: var(--accent-color); display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-edit" style="color: white;"></i>
+                </div>
+                <div style="font-weight: bold;">Редактирование данных</div>
+            </div>
+            <p style="color: #666; font-size: 0.9rem;">
+                Вы можете изменить ФИО, телефон и пол клиента. Паспортные данные изменять нельзя.
+            </p>
+        </div>
+        
+        <div style="padding: 15px; background-color: white; border-radius: 6px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; background-color: var(--success-color); display: flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-file-contract" style="color: white;"></i>
+                </div>
+                <div style="font-weight: bold;">Абонементы клиента</div>
+            </div>
+            <p style="color: #666; font-size: 0.9rem;">
+                Для просмотра всех абонементов клиента нажмите кнопку "Абонементы" в столбце "Действия".
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Дополнительные стили */
+    .btn-outline-primary {
+        background-color: transparent;
+        border: 1px solid var(--primary-color);
+        color: var(--primary-color);
+    }
+    
+    .btn-outline-primary:hover {
+        background-color: var(--primary-color);
+        color: white;
+    }
+    
+    .btn-outline-secondary {
+        background-color: transparent;
+        border: 1px solid #6c757d;
+        color: #6c757d;
+    }
+    
+    .btn-outline-secondary:hover {
+        background-color: #6c757d;
+        color: white;
+    }
+    
+    .btn-outline-info {
+        background-color: transparent;
+        border: 1px solid #17a2b8;
+        color: #17a2b8;
+    }
+    
+    .btn-outline-info:hover {
+        background-color: #17a2b8;
+        color: white;
+    }
+    
+    table {
+        font-size: 0.9rem;
+    }
+    
+    table th {
+        white-space: nowrap;
+    }
+    
+    .badge {
+        display: inline-block;
+        padding: 0.25em 0.6em;
+        font-size: 75%;
+        font-weight: 700;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        vertical-align: baseline;
+        border-radius: 10rem;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Подсветка строк при наведении
+    document.addEventListener('DOMContentLoaded', function() {
+        const rows = document.querySelectorAll('tbody tr');
+        rows.forEach(row => {
+            row.addEventListener('mouseenter', function() {
+                this.style.backgroundColor = '#f8f9fa';
+            });
+            row.addEventListener('mouseleave', function() {
+                this.style.backgroundColor = '';
+            });
+        });
+        
+        // Подсказка при клике на кнопки экспорта
+        const exportButtons = document.querySelectorAll('.btn-outline-primary, .btn-outline-secondary, .btn-outline-info');
+        exportButtons.forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                alert('Функция экспорта данных будет доступна в следующем обновлении системы.');
+            });
+        });
+    });
+</script>
+{% endblock %}

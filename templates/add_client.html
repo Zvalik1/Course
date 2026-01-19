@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %} - Добавить клиента{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-user-plus"></i> Добавить нового клиента</h1>
+    <a href="{{ url_for('clients') }}" class="btn btn-primary">
+        <i class="fas fa-arrow-left"></i> Назад к списку
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2><i class="fas fa-user-circle"></i> Данные клиента</h2>
+    </div>
+    
+    <form method="POST" action="{{ url_for('add_client') }}">
+        <div class="form-group">
+            <label for="full_name">ФИО *</label>
+            <input type="text" id="full_name" name="full_name" required 
+                   class="form-control" placeholder="Иванов Иван Иванович">
+        </div>
+        
+        <div class="form-group">
+            <label for="phone_number">Телефон *</label>
+            <input type="text" id="phone_number" name="phone_number" required 
+                   class="form-control" placeholder="79123456789"
+                   pattern="7[0-9]{10}" title="Телефон должен начинаться с 7 и содержать 11 цифр">
+            <small class="form-text text-muted">Формат: 7XXXXXXXXXX (11 цифр)</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="gender">Пол *</label>
+            <select id="gender" name="gender" required class="form-control">
+                <option value="">Выберите пол</option>
+                <option value="Мужчина">Мужчина</option>
+                <option value="Женщина">Женщина</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label for="passport">Паспорт *</label>
+            <input type="text" id="passport" name="passport" required 
+                   class="form-control" placeholder="1234567890"
+                   pattern="[0-9]{10}" title="Паспорт должен содержать 10 цифр">
+            <small class="form-text text-muted">Серия и номер (10 цифр)</small>
+        </div>
+        
+        <div style="display: flex; gap: 15px; margin-top: 30px;">
+            <button type="submit" class="btn btn-success" style="flex: 1; padding: 12px;">
+                <i class="fas fa-save"></i> Сохранить клиента
+            </button>
+            <a href="{{ url_for('clients') }}" class="btn btn-secondary" style="padding: 12px;">
+                <i class="fas fa-times"></i> Отмена
+            </a>
+        </div>
+    </form>
+</div>
+
+<div class="card" style="margin-top: 20px; background-color: #f8f9fa;">
+    <h3 style="color: var(--primary-color); margin-bottom: 15px;">
+        <i class="fas fa-info-circle"></i> Важная информация
+    </h3>
+    <ul style="padding-left: 20px; color: #666;">
+        <li>Все поля, отмеченные *, обязательны для заполнения</li>
+        <li>Телефон должен начинаться с 7 и содержать 11 цифр</li>
+        <li>Паспорт должен содержать 10 цифр (серия и номер)</li>
+        <li>Проверяйте правильность ввода данных</li>
+        <li>После сохранения клиента можно оформить для него абонемент</li>
+    </ul>
+</div>
+{% endblock %}

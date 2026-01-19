@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %} - Абонементы клиента{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-file-contract"></i> Абонементы клиента: {{ client_name }}</h1>
+    <div>
+        <a href="{{ url_for('clients') }}" class="btn btn-primary">
+            <i class="fas fa-arrow-left"></i> Назад к клиентам
+        </a>
+        <a href="{{ url_for('add_subscription') }}" class="btn btn-success" style="margin-left: 10px;">
+            <i class="fas fa-plus"></i> Оформить новый
+        </a>
+    </div>
+</div>
+
+{% if subscriptions %}
+<div class="table-container">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Дата оформления</th>
+                <th>Тренер</th>
+                <th>Стоимость</th>
+                <th>Осталось тренировок</th>
+                <th>Условия</th>
+                <th>Оформил</th>
+                <th>Статус</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sub in subscriptions %}
+            <tr>
+                <td><strong>#{{ sub[0] }}</strong></td>
+                <td>{{ sub[1].strftime('%d.%m.%Y') }}</td>
+                <td>{{ sub[5] or 'Не указан' }}</td>
+                <td><strong>{{ "%.2f"|format(sub[2]) }} ₽</strong></td>
+                <td>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        {% if sub[3] > 5 %}
+                        <i class="fas fa-battery-full" style="color: var(--success-color);"></i>
+                        {% elif sub[3] > 0 %}
+                        <i class="fas fa-battery-half" style="color: var(--warning-color);"></i>
+                        {% else %}
+                        <i class="fas fa-battery-empty" style="color: var(--danger-color);"></i>
+                        {% endif %}
+                        <span>{{ sub[3] }}</span>
+                    </div>
+                </td>
+                <td>
+                    {% if sub[4] %}
+                    <span title="{{ sub[4] }}" style="cursor: help; color: var(--primary-color);">
+                        <i class="fas fa-info-circle"></i> Есть условия
+                    </span>
+                    {% else %}
+                    <span style="color: #666;">Стандартные</span>
+                    {% endif %}
+                </td>
+                <td>{{ sub[6] or 'Не указан' }}</td>
+                <td>
+                    {% if sub[3] > 0 %}
+                    <span style="background-color: #d4edda; color: #155724; padding: 4px 8px; border-radius: 12px; font-size: 0.85rem;">
+                        <i class="fas fa-check-circle"></i> Активен
+                    </span>
+                    {% else %}
+                    <span style="background-color: #f8d7da; color: #721c24; padding: 4px 8px; border-radius: 12px; font-size: 0.85rem;">
+                        <i class="fas fa-times-circle"></i> Завершен
+                    </span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Статистика -->
+<div class="card" style="margin-top: 20px;">
+    <h3 style="margin-bottom: 15px; color: var(--primary-color);">
+        <i class="fas fa-chart-bar"></i> Статистика по клиенту
+    </h3>
+    
+    {% set total_subs = subscriptions|length %}
+    {% set active_subs = 0 %}
+    {% set total_price = 0 %}
+    {% set total_trainings = 0 %}
+    
+    {% for sub in subscriptions %}
+        {% if sub[3] > 0 %}
+            {% set active_subs = active_subs + 1 %}
+        {% endif %}
+        {% set total_price = total_price + sub[2] %}
+        {% set total_trainings = total_trainings + sub[3] %}
+    {% endfor %}
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--primary-color);">
+                {{ total_subs }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Всего абонементов</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--accent-color);">
+                {{ active_subs }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Активных</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--success-color);">
+                {{ "%.2f"|format(total_price) }} ₽
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Общая сумма</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: #9b59b6;">
+                {{ total_trainings }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Осталось тренировок</div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-file-contract"></i>
+    <h3>У клиента нет абонементов</h3>
+    <p>У этого клиента еще не оформлено ни одного абонемента</p>
+    <div style="margin-top: 20px;">
+        <a href="{{ url_for('add_subscription') }}" class="btn btn-success">
+            <i class="fas fa-plus"></i> Оформить первый абонемент
+        </a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

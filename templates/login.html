@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %} - Вход{% endblock %}
+
+{% block content %}
+<div style="max-width: 400px; margin: 50px auto;">
+    <div class="card">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <div style="background-color: var(--primary-color); width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i class="fas fa-running" style="font-size: 2.5rem; color: white;"></i>
+            </div>
+            <h1 style="color: var(--primary-color);">Вход для сотрудников</h1>
+            <p style="color: #666;">Введите данные для доступа к системе</p>
+        </div>
+        
+        <form method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label>Телефон</label>
+                <input type="text" name="phone" required 
+                       placeholder="79XXXXXXXXX" 
+                       pattern="7[0-9]{10}"
+                       title="Телефон должен начинаться с 7 и содержать 11 цифр"
+                       class="form-control">
+                <small style="color: #666; font-size: 0.85rem;">Формат: 79XXXXXXXXX (11 цифр)</small>
+            </div>
+            
+            <div class="form-group">
+                <label>ФИО</label>
+                <input type="text" name="full_name" required 
+                       placeholder="Иванов Иван Иванович"
+                       class="form-control">
+                <small style="color: #666; font-size: 0.85rem;">Введите полное ФИО как в базе</small>
+            </div>
+            
+            <button type="submit" 
+                    style="width: 100%; padding: 14px; background-color: var(--primary-color); color: white; border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 20px;">
+                <i class="fas fa-sign-in-alt"></i> Войти в систему
+            </button>
+        </form>
+        
+        <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; text-align: center;">
+            <p style="color: #666; margin-bottom: 10px;">Тестовые сотрудники для входа:</p>
+            <div style="background-color: #f8f9fa; padding: 15px; border-radius: 4px; font-size: 0.9rem; text-align: left;">
+                <p><strong>1. Иванова Анна Петровна</strong><br>Телефон: 79111223344</p>
+                <p><strong>2. Петров Сергей Иванович</strong><br>Телефон: 79222334455</p>
+                <p><strong>3. Сидорова Мария Владимировна</strong><br>Телефон: 79333445566</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

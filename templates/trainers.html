@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %} - Тренеры{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-chalkboard-teacher"></i> Список тренеров</h1>
+    <div style="color: #666;">
+        <i class="fas fa-info-circle"></i> Только просмотр
+    </div>
+</div>
+
+<!-- Поиск -->
+<div class="search-box">
+    <form method="GET" action="{{ url_for('trainers') }}" style="display: flex; width: 100%; gap: 10px;">
+        <input type="text" name="search" placeholder="Поиск по ФИО или специализации..." 
+               value="{{ search_query }}" style="flex: 1; padding: 10px 15px; border: 1px solid #ddd; border-radius: 4px;">
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-search"></i> Найти
+        </button>
+        {% if search_query %}
+        <a href="{{ url_for('trainers') }}" class="btn btn-warning">
+            <i class="fas fa-times"></i> Сброс
+        </a>
+        {% endif %}
+    </form>
+</div>
+
+{% if trainers %}
+<table>
+    <thead>
+        <tr>
+            <th>ФИО</th>
+            <th>Телефон</th>
+            <th>Специализация</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for trainer in trainers %}
+        <tr>
+            <td>{{ trainer.name }}</td>
+            <td>{{ trainer.phone }}</td>
+            <td>{{ trainer.specialization }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<!-- Статистика -->
+<div class="card" style="margin-top: 20px;">
+    <h3 style="margin-bottom: 15px; color: var(--primary-color);">
+        <i class="fas fa-chart-pie"></i> Статистика по тренерам
+    </h3>
+    
+    {% set total_trainers = trainers|length %}
+    {% set trainers_with_clients = 0 %}
+    {% set total_clients = 0 %}
+    {% set avg_cost = 0 %}
+    
+    {% for trainer in trainers %}
+        {% if trainer.client_count > 0 %}
+            {% set trainers_with_clients = trainers_with_clients + 1 %}
+        {% endif %}
+        {% set total_clients = total_clients + trainer.client_count %}
+        {% set avg_cost = avg_cost + trainer.cost %}
+    {% endfor %}
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--primary-color);">
+                {{ total_trainers }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Всего тренеров</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--accent-color);">
+                {{ trainers_with_clients }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Работающих</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: var(--success-color);">
+                {{ total_clients }}
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Всего клиентов</div>
+        </div>
+        <div style="text-align: center; padding: 15px; background-color: #f8f9fa; border-radius: 6px;">
+            <div style="font-size: 1.8rem; font-weight: bold; color: #9b59b6;">
+                {{ "%.2f"|format(avg_cost / total_trainers if total_trainers > 0 else 0) }} ₽
+            </div>
+            <div style="color: #666; font-size: 0.9rem;">Средняя стоимость</div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+    <i class="fas fa-chalkboard-teacher"></i>
+    <h3>Тренеры не найдены</h3>
+    <p>
+        {% if search_query %}
+        По запросу "{{ search_query }}" тренеры не найдены
+        {% else %}
+        В системе пока нет зарегистрированных тренеров
+        {% endif %}
+    </p>
+</div>
+{% endif %}
+{% endblock %}
